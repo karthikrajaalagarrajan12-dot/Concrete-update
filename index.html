@@ -154,7 +154,7 @@ function render(d) {
   var pct = T > 0 ? total / T * 100 : 0;
   $('pct').textContent = T > 0 ? Math.round(pct) + '%' : '–';
   $('pbar').style.width = Math.min(pct, 100).toFixed(1) + '%';
-  $('trk').textContent = e.length ? e.length + ' trucks · last ' + tfmt(e[e.length - 1].t) : 'No trucks yet';
+  $('trk').textContent = e.length ? 'Last entry ' + tfmt(e[e.length - 1].t) : 'No entries yet';
 
   // time period
   var now = d.now, hasP = d.start && d.end && d.end > d.start;
@@ -180,8 +180,8 @@ function render(d) {
     if (hl > 0) {
       var req = bal / hl;
       $('req').innerHTML = fmt(req) + ' <small>m³/h</small>';
-      $('reqT').textContent = avg ? '≈ ' + Math.ceil(req / avg) + ' trucks / hour' : 'm³ / hour';
-      if (!e.length) { st.className = 'status na'; st.textContent = 'WAITING FOR FIRST TRUCK'; }
+      $('reqT').textContent = 'to finish by target time';
+      if (!e.length) { st.className = 'status na'; st.textContent = 'WAITING FOR FIRST ENTRY'; }
       else if (cur >= req) { st.className = 'status ok'; st.textContent = 'ON TRACK'; }
       else { st.className = 'status bad'; st.textContent = 'BEHIND · NEED +' + fmt(req - cur) + ' m³/h'; }
     } else {
@@ -196,12 +196,12 @@ function render(d) {
   e.forEach(function (r) { if (!g[r.cp]) { g[r.cp] = { q: 0, n: 0 }; order.push(r.cp); } g[r.cp].q += r.qty; g[r.cp].n++; });
   order.sort();
   var box = $('cps'); box.innerHTML = '';
-  if (!order.length) box.innerHTML = '<div class="l">No trucks yet</div>';
+  if (!order.length) box.innerHTML = '<div class="l">No entries yet</div>';
   order.forEach(function (k) {
     var dv = document.createElement('div'); dv.className = 'sp';
     var a = document.createElement('div'); a.className = 'l'; a.textContent = 'CHECKPOINT ' + k;
     var b = document.createElement('div'); b.className = 'v gold'; b.textContent = fmt(g[k].q) + ' m³';
-    var c = document.createElement('div'); c.className = 'l'; c.textContent = g[k].n + ' trucks';
+    var c = document.createElement('div'); c.className = 'l'; c.textContent = 'received';
     dv.appendChild(a); dv.appendChild(b); dv.appendChild(c); box.appendChild(dv);
   });
 
