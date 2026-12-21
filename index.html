@@ -254,14 +254,14 @@ function render(d) {
 }
 
 
-function dur(ms) { var m = Math.round(ms / 60000), h = Math.floor(m / 60); m = m % 60; return h + ' h' + (m ? ' ' + m + ' min' : ''); }
+function dur(ms) { var m = Math.round(ms / 60000), h = Math.floor(m / 60); m = m % 60; return h + ' hrs' + (m ? ' ' + m + ' min' : ''); }
 function showDone(d, e, total, T) {
   var cum = 0, doneAt = e.length ? e[e.length - 1].t : d.now;
   for (var i = 0; i < e.length; i++) { cum += e[i].qty; if (cum >= T) { doneAt = e[i].t; break; } }
   var tw = d.tower ? 'Tower ' + String(d.tower).replace(/^tower\s*/i, '') : 'Tower';
   $('live').style.display = 'none'; $('waWrap').style.display = 'none'; $('done').style.display = 'block';
-  $('doneTitle').textContent = tw + ' concreting casted successfully';
-  $('doneLine').textContent = 'A significant construction milestone has been achieved with the successful completion of concrete casting for ' + tw + '.';
+  $('doneTitle').textContent = tw + ' Raft casted successfully';
+  $('doneLine').style.display = 'none';
   $('upd').textContent = 'COMPLETED · ' + dfmt(doneAt);
   $('trk').textContent = '';
   $('dTgt').innerHTML = fmt(T) + ' <small>m³</small>';
@@ -270,8 +270,7 @@ function showDone(d, e, total, T) {
   $('dEnd').textContent = d.end ? dfmt(d.end) : '–';
   $('dDone').textContent = dfmt(doneAt);
   var hl = '';
-  if (d.start) { $('dDur').textContent = dur(doneAt - d.start); hl = 'Completed in ' + dur(doneAt - d.start); }
-  if (d.end) { var diff = d.end - doneAt; hl += (hl ? '  ·  ' : '') + (diff >= 0 ? dur(diff) + ' ahead of target time' : dur(-diff) + ' after target time'); }
+  if (d.start) { $('dDur').textContent = dur(doneAt - d.start); hl = 'Completed in ' + Math.round((doneAt - d.start) / 3600000) + ' hrs'; }
   $('doneHl').textContent = hl || 'Target quantity achieved';
   $('doneHl').style.display = hl ? '' : '';
   if (!$('done').getAttribute('data-c')) {
