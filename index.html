@@ -53,6 +53,19 @@
   .due-txt { font-size: 12px; color: #A8A8A8; margin-top: 8px; text-align: center; }
   .err { color: #FF6B5E; font-size: 13px; }
   @media (max-width: 680px) { .tiles { grid-template-columns: 1fr 1fr; } .speed { grid-template-columns: 1fr 1fr; } .tile .v { font-size: 30px; } }
+
+  #done { display: none; position: relative; overflow: hidden; }
+  .done-card { position: relative; z-index: 1; background: #151515; border: 1px solid #C9A227; border-radius: 14px; padding: 34px 24px 28px; text-align: center; }
+  .done-kicker { font-size: 13px; letter-spacing: 6px; color: #C9A227; font-weight: bold; margin-top: 10px; }
+  .done-card h2 { margin: 12px 0 10px; font-size: 30px; line-height: 1.25; color: #E6C65C; letter-spacing: 1px; }
+  .done-line { margin: 0 auto; max-width: 640px; font-size: 15px; line-height: 1.6; color: #F2F2F2; }
+  .done-hl { display: inline-block; margin-top: 20px; padding: 10px 18px; border-radius: 22px; background: #2B2410; border: 1px solid #C9A227; color: #E6C65C; font-weight: bold; font-size: 15px; }
+  .done-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 26px; text-align: left; }
+  .done-grid .sp .v { font-size: 22px; }
+  .confetti { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; opacity: .7; animation: fall linear infinite; z-index: 2; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(1100px) rotate(540deg); } }
+  @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+  @media (max-width: 680px) { .done-grid { grid-template-columns: 1fr 1fr; } .done-card h2 { font-size: 24px; } }
 </style>
 </head>
 <body>
@@ -68,7 +81,25 @@
   <div class="live"><div class="today" id="today"></div><span class="dot"></span><span id="upd">Connecting…</span><br><span id="trk"></span></div>
 </header>
 
-<main>
+<main id="done">
+  <div class="done-card">
+    <svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><path d="M18 8h28v8h10c0 10-6 16-13 17-2 5-6 8-9 9v8h10v6H20v-6h10v-8c-3-1-7-4-9-9C14 32 8 26 8 16h10V8zm-4 14c1 4 4 7 7 8-1-3-2-6-2-8h-5zm36 0h-5c0 2-1 5-2 8 3-1 6-4 7-8z" fill="#E6C65C"/></svg>
+    <div class="done-kicker">CONGRATULATIONS</div>
+    <h2 id="doneTitle">Tower concreting casted successfully</h2>
+    <p class="done-line" id="doneLine">A significant construction milestone has been achieved with the successful completion of concrete casting.</p>
+    <div class="done-hl" id="doneHl"></div>
+    <div class="done-grid">
+      <div class="sp"><div class="l">TARGET QUANTITY</div><div class="v" id="dTgt">–</div></div>
+      <div class="sp"><div class="l">RECEIVED QUANTITY</div><div class="v gold" id="dRec">–</div></div>
+      <div class="sp"><div class="l">TOTAL DURATION</div><div class="v" id="dDur">–</div></div>
+      <div class="sp"><div class="l">START TIME</div><div class="v" id="dStart">–</div></div>
+      <div class="sp"><div class="l">TARGET TIME</div><div class="v" id="dEnd">–</div></div>
+      <div class="sp"><div class="l">COMPLETED AT</div><div class="v gold" id="dDone">–</div></div>
+    </div>
+  </div>
+</main>
+
+<main id="live">
   <div class="tiles">
     <div class="tile"><div class="l">TARGET QTY</div><div class="v" id="tgt">–</div></div>
     <div class="tile"><div class="l">TARGET TIME</div><div class="v" id="tgtT" style="font-size:22px">–</div><div class="l" id="tgtD"></div></div>
@@ -101,7 +132,7 @@
 </main>
 </div>
 
-<main style="padding-top:0">
+<main id="waWrap" style="padding-top:0">
   <div class="card">
     <h2>WHATSAPP UPDATE</h2>
     <div class="msg" id="msg">–</div>
@@ -147,6 +178,8 @@ function render(d) {
   var e = d.entries.slice().sort(function (a, b) { return a.t - b.t; });
   var total = e.reduce(function (x, r) { return x + r.qty; }, 0);
   var T = d.target, bal = Math.max(T - total, 0);
+  if (T > 0 && total >= T) { showDone(d, e, total, T); return; }
+  $('done').style.display = 'none'; $('live').style.display = ''; $('waWrap').style.display = '';
 
   $('tgt').innerHTML = T > 0 ? fmt(T) + ' <small>m³</small>' : '<small>Not set</small>';
   $('rec').innerHTML = fmt(total) + ' <small>m³</small>';
@@ -218,6 +251,41 @@ function render(d) {
   MSG = L.join('\n');
   $('msg').textContent = MSG.replace(/\*/g, '');
   $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(MSG);
+}
+
+
+function dur(ms) { var m = Math.round(ms / 60000), h = Math.floor(m / 60); m = m % 60; return h + ' h' + (m ? ' ' + m + ' min' : ''); }
+function showDone(d, e, total, T) {
+  var cum = 0, doneAt = e.length ? e[e.length - 1].t : d.now;
+  for (var i = 0; i < e.length; i++) { cum += e[i].qty; if (cum >= T) { doneAt = e[i].t; break; } }
+  var tw = d.tower ? 'Tower ' + String(d.tower).replace(/^tower\s*/i, '') : 'Tower';
+  $('live').style.display = 'none'; $('waWrap').style.display = 'none'; $('done').style.display = 'block';
+  $('doneTitle').textContent = tw + ' concreting casted successfully';
+  $('doneLine').textContent = 'A significant construction milestone has been achieved with the successful completion of concrete casting for ' + tw + '.';
+  $('upd').textContent = 'COMPLETED · ' + dfmt(doneAt);
+  $('trk').textContent = '';
+  $('dTgt').innerHTML = fmt(T) + ' <small>m³</small>';
+  $('dRec').innerHTML = fmt(total) + ' <small>m³</small>';
+  $('dStart').textContent = d.start ? dfmt(d.start) : '–';
+  $('dEnd').textContent = d.end ? dfmt(d.end) : '–';
+  $('dDone').textContent = dfmt(doneAt);
+  var hl = '';
+  if (d.start) { $('dDur').textContent = dur(doneAt - d.start); hl = 'Completed in ' + dur(doneAt - d.start); }
+  if (d.end) { var diff = d.end - doneAt; hl += (hl ? '  ·  ' : '') + (diff >= 0 ? dur(diff) + ' ahead of target time' : dur(-diff) + ' after target time'); }
+  $('doneHl').textContent = hl || 'Target quantity achieved';
+  $('doneHl').style.display = hl ? '' : '';
+  if (!$('done').getAttribute('data-c')) {
+    $('done').setAttribute('data-c', '1');
+    var cols = ['#C9A227', '#E6C65C', '#F2F2F2', '#8C6D12'];
+    for (var k = 0; k < 28; k++) {
+      var c = document.createElement('span'); c.className = 'confetti';
+      c.style.left = (k * 3.6 + Math.random() * 3) + '%';
+      c.style.background = cols[k % 4];
+      c.style.animationDuration = (5 + Math.random() * 5) + 's';
+      c.style.animationDelay = (-Math.random() * 8) + 's';
+      $('done').appendChild(c);
+    }
+  }
 }
 
 function drawChart(e, d, total) {
